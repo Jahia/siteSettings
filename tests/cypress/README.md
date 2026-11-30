@@ -14,6 +14,10 @@ These folders hold end-to-end tests and supporting files for the Cypress Test Ru
 
 You can configure project options in the [../cypress.json](../cypress.json) file, see [Cypress configuration doc](https://on.cypress.io/configuration).
 
+## Tags
+
+A spec migrated from a legacy Selenium class tags each test with the `Tags` of its row in the tracking issue of `Jahia/selenium`, through `context.tag(...)` of `@jahia/cypress`. The tag `testrail-case-<n>` names the TestRail case of the legacy test that the spec replaces, so that QA can close that case. A spec written for Cypress from the start replaces no legacy case and has no tags. The suite is therefore partly tagged, and that is intended.
+
 ## More information
 
 - [https://github.com/cypress.io/cypress](https://github.com/cypress.io/cypress)
