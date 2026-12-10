@@ -1,12 +1,15 @@
 import { deleteNode } from '@jahia/cypress'
 import { frameBody, openBulkUserCreation } from '../../support/manageUsersFrame'
 
+const INJECTED_ID = 'injected-by-separator'
+const MULTI_CHARACTER_SEPARATOR = `"><img id="${INJECTED_ID}" src="x">`
+
 describe('Bulk Create Users XSS Prevention', () => {
     beforeEach(() => {
         cy.login()
     })
 
-    it('should prevent XSS via CSV separator input', () => {
+    it('limits the CSV separator field to one character in the browser', () => {
         const bulkUserCreationPage = openBulkUserCreation()
         frameBody().within(() => {
             bulkUserCreationPage.setSeparator(',<script>alert("XSS")</script>')
@@ -14,6 +17,47 @@ describe('Bulk Create Users XSS Prevention', () => {
                 expect(separator).to.eq(',')
             })
         })
+    })
+
+    it('escapes a markup-significant CSV separator in the re-rendered upload view', () => {
+        const bulkUserCreationPage = openBulkUserCreation()
+        frameBody().within(() => {
+            bulkUserCreationPage.setSeparator('"')
+            // no CSV file: the validation fails and the server renders the upload view again
+            bulkUserCreationPage.save()
+        })
+        frameBody().find('.alert-danger').should('exist')
+        frameBody()
+            .find('#csvSeparator')
+            .should('have.value', '"')
+            .then(($input) => {
+                // an unescaped quote closes the value and turns what follows into attributes
+                const names = Array.from($input[0].attributes)
+                    .map((attribute) => attribute.name)
+                    .sort()
+                expect(names).to.deep.eq(['class', 'id', 'maxlength', 'name', 'type', 'value'])
+            })
+    })
+
+    it('injects no markup from a multi-character CSV separator sent past the browser limit', () => {
+        const bulkUserCreationPage = openBulkUserCreation()
+        frameBody().within(() => {
+            bulkUserCreationPage.removeSeparatorLimit()
+            bulkUserCreationPage.setSeparator(MULTI_CHARACTER_SEPARATOR)
+            bulkUserCreationPage.save()
+        })
+        frameBody().find('.alert-danger').should('exist')
+        frameBody().find(`#${INJECTED_ID}`).should('not.exist')
+        frameBody()
+            .find('#csvSeparator')
+            // the separator binds to a char: the server drops the value and keeps the default
+            .should('have.value', ',')
+            .then(($input) => {
+                const names = Array.from($input[0].attributes)
+                    .map((attribute) => attribute.name)
+                    .sort()
+                expect(names).to.deep.eq(['class', 'id', 'maxlength', 'name', 'type', 'value'])
+            })
     })
 
     it('should create users with valid data', () => {
