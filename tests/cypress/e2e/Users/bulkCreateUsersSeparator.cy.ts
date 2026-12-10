@@ -3,6 +3,7 @@ import { frameBody, openBulkUserCreation } from '../../support/manageUsersFrame'
 
 // The CSV parser takes `"` as its quote character and `\` as its escape character, so neither can be the separator.
 const FIXTURE = 'csv/bulkCreateUsersBackslashSeparator.csv'
+const COMMA_FIXTURE = 'csv/bulkCreateUsersCommaSeparator.csv'
 const USER = 'csvseparatoruser'
 const MESSAGE = 'The CSV separator cannot be a double quote (") or a backslash (\\).'
 const MISSING_FILE_MESSAGE = 'You must specify a valid import file.'
@@ -70,5 +71,34 @@ describe('Bulk create users - CSV separator validation', () => {
 
         expectAlert(MISSING_FILE_MESSAGE)
         frameBody().find('#csvFile').should('exist')
+    })
+
+    it('shows both alerts for a missing file and a backslash separator', () => {
+        const bulkUserCreationPage = openBulkUserCreation()
+        frameBody().within(() => {
+            bulkUserCreationPage.setSeparator('\\')
+            cy.get('[name="_eventId_confirm"]').click()
+        })
+
+        expectAlert(MISSING_FILE_MESSAGE)
+        expectAlert(MESSAGE)
+    })
+
+    it('imports the file once a valid separator replaces a rejected one', () => {
+        const bulkUserCreationPage = openBulkUserCreation()
+        frameBody().within(() => {
+            bulkUserCreationPage.setCsvFile(FIXTURE)
+            bulkUserCreationPage.setSeparator('\\')
+            bulkUserCreationPage.save()
+        })
+        expectAlert(MESSAGE)
+
+        frameBody().within(() => {
+            bulkUserCreationPage.setCsvFile(COMMA_FIXTURE)
+            bulkUserCreationPage.setSeparator(',')
+            bulkUserCreationPage.save()
+        })
+        frameBody().find('.alert-success').should('contain.text', `Successfully created user ${USER}`)
+        readUser(USER).its('data.admin.userAdmin.user').should('not.eq', null)
     })
 })
