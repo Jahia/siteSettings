@@ -1,0 +1,9 @@
+query ($query: String!) {
+    jcr(workspace: EDIT) {
+        nodesByQuery(query: $query) {
+            nodes {
+                path
+            }
+        }
+    }
+}

@@ -1,5 +1,7 @@
-import { deleteUser } from '@jahia/cypress'
+import { createSite, deleteSite, deleteUser, jfaker } from '@jahia/cypress'
 import { frameBody, openBulkUserCreation } from '../../support/manageUsersFrame'
+import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
+import { BulkUserCreationPage } from '../../page-object/bulkUserCreationPage'
 
 // Migrated from ManageUsersTest#importCSVUsers of Jahia/selenium (FT-029, FT-030 of Jahia/selenium#1604).
 type CsvRow = Record<string, string>
@@ -9,6 +11,7 @@ const NO_PASSWORD = 'csv/bulkCreateUsersNoPassword.csv'
 const NO_USERNAME = 'csv/bulkCreateUsersNoUsername.csv'
 const MIXED = 'csv/bulkCreateUsersMixed.csv'
 const INVALID_NAME = 'csv/bulkCreateUsersInvalidName.csv'
+const SITE_USERS = 'csv/bulkCreateUsersSiteUsers.csv'
 const INVALID_USER = 'csvname!bad'
 // a user every Jahia already holds, so its row of MIXED is declined
 const EXISTING_USER = 'root'
@@ -30,6 +33,11 @@ const readCsv = (fixture: string) =>
             return columns.reduce((row, column, i) => ({ ...row, [column]: values[i] }), {} as CsvRow)
         })
     })
+
+/* The text of each alert of a kind, whole. A substring match would let "Successfully created user
+ * csv1" pass on the alert of csv19 with csv1 missing. */
+const alertTexts = ($alerts: JQuery<HTMLElement>) =>
+    [...$alerts].map((alert) => alert.textContent.replace('×', '').replace(/\s+/g, ' ').trim())
 
 describe('Bulk create users - CSV import', () => {
     let users: CsvRow[] = []
@@ -54,11 +62,6 @@ describe('Bulk create users - CSV import', () => {
         [...users, ...noPasswordUsers, ...mixedCleanup, ...invalidNameRows].forEach((row) =>
             deleteUser(row['j:nodename']),
         )
-
-    /* The text of each alert of a kind, whole. A substring match would let "Successfully created user
-     * csv1" pass on the alert of csv19 with csv1 missing. */
-    const alertTexts = ($alerts: JQuery<HTMLElement>) =>
-        [...$alerts].map((alert) => alert.textContent.replace('×', '').replace(/\s+/g, ' ').trim())
 
     // the caller waits for what the submit renders, which tells the answer from the upload view it leaves
     const importCsv = (fixture: string) => {
@@ -248,6 +251,70 @@ describe('Bulk create users - CSV import', () => {
             })
             // and no user appeared under any name
             listUserUuids().then((uuids) => expect(uuids).to.have.members(uuidsBefore))
+        })
+    })
+})
+
+// On a site, UsersFlowHandler.resolveRealm sets the site key, and the import writes into the store of that site.
+describe('Bulk create users - CSV import from a site', () => {
+    const siteKey = jfaker.internet.domainWord({ safe: true })
+    let siteUsers: { username: string }[] = []
+
+    // every jnt:user of that name, in whichever store it lives
+    const userPaths = (username: string) =>
+        cy
+            .apollo({
+                queryFile: 'graphql/getNodePathsByQuery.graphql',
+                variables: { query: `select * from [jnt:user] where localname()='${username}'` },
+            })
+            .its('data.jcr.nodesByQuery.nodes')
+            .then((nodes: { path: string }[]) => nodes.map(({ path }) => path))
+
+    // a regression that files the users in the global store would leave them there, past the site
+    const removeGlobalLeftovers = () => siteUsers.forEach(({ username }) => deleteUser(username))
+
+    before(() => {
+        readCsv(SITE_USERS).then((rows) => {
+            siteUsers = rows.map((row) => ({ username: row['j:nodename'] }))
+        })
+        cy.login()
+        cy.then(removeGlobalLeftovers)
+        createSite(siteKey, { languages: 'en', templateSet: 'templates-system', serverName: 'localhost', locale: 'en' })
+    })
+
+    after(() => {
+        cy.login()
+        // the users of the site live under /sites/<siteKey>, so deleting the site removes them
+        deleteSite(siteKey)
+        removeGlobalLeftovers()
+    })
+
+    it('creates every user of the file in the store of the site, and none in the global store', () => {
+        expect(siteUsers).to.have.length.greaterThan(1)
+        // the premise: no user of the file exists yet, in any store
+        siteUsers.forEach(({ username }) => userPaths(username).should('be.empty'))
+
+        cy.login()
+        // the screen of the site renders in the page itself, with no frame around it
+        SiteSettingsUsers.visit(siteKey).startBulkUserCreation()
+        const bulkUserCreationPage = new BulkUserCreationPage()
+        cy.get('#csvFile').should('exist')
+        bulkUserCreationPage.setCsvFile(SITE_USERS)
+        bulkUserCreationPage.setSeparator(',')
+        bulkUserCreationPage.save()
+
+        cy.get('.alert-success').should(($alerts) => {
+            const texts = alertTexts($alerts)
+            siteUsers.forEach(({ username }) => expect(texts).to.include(`Successfully created user ${username}`))
+        })
+
+        siteUsers.forEach(({ username }) => {
+            userPaths(username).should((paths) => {
+                expect(paths, username).to.have.length(1)
+                expect(paths[0]).to.match(
+                    new RegExp(`^/sites/${siteKey}/users/.*/${Cypress._.escapeRegExp(username)}$`),
+                )
+            })
         })
     })
 })
