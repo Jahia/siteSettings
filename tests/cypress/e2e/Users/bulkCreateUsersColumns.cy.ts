@@ -1,6 +1,5 @@
 import { deleteNode } from '@jahia/cypress'
-import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
-import { frameBody, manageUsersFrame } from '../../support/manageUsersFrame'
+import { frameBody, openBulkUserCreation } from '../../support/manageUsersFrame'
 
 /* The columns a CSV bulk user import writes on the users it creates.
  *
@@ -37,13 +36,7 @@ describe('Bulk create users - imported columns', () => {
     })
 
     it('writes the profile columns and leaves the reserved ones out', () => {
-        const usersPage = SiteSettingsUsers.visitGlobal()
-        let bulkUserCreationPage
-        manageUsersFrame().within(() => {
-            bulkUserCreationPage = usersPage.startBulkUserCreation()
-        })
-        // the file input belongs to the upload view alone
-        frameBody().find('#csvFile').should('exist')
+        const bulkUserCreationPage = openBulkUserCreation()
         frameBody().within(() => {
             bulkUserCreationPage.setCsvFile('csv/bulkCreateUsersColumns.csv')
             bulkUserCreationPage.setSeparator(',')
@@ -78,13 +71,7 @@ describe('Bulk create users - imported columns', () => {
      * creates nothing. A name the syntax rule declines would do as well, were its own message
      * formattable. */
     it('names the columns it left out on the upload view when a row cannot be created', () => {
-        const usersPage = SiteSettingsUsers.visitGlobal()
-        let bulkUserCreationPage
-        manageUsersFrame().within(() => {
-            bulkUserCreationPage = usersPage.startBulkUserCreation()
-        })
-        // the file input belongs to the upload view alone
-        frameBody().find('#csvFile').should('exist')
+        const bulkUserCreationPage = openBulkUserCreation()
         frameBody().within(() => {
             bulkUserCreationPage.setCsvFile('csv/bulkCreateUsersColumnsDeclinedRow.csv')
             bulkUserCreationPage.setSeparator(',')

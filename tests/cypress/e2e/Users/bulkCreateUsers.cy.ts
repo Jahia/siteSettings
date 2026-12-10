@@ -1,6 +1,5 @@
 import { deleteNode } from '@jahia/cypress'
-import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
-import { frameBody, manageUsersFrame } from '../../support/manageUsersFrame'
+import { frameBody, openBulkUserCreation } from '../../support/manageUsersFrame'
 
 describe('Bulk Create Users XSS Prevention', () => {
     beforeEach(() => {
@@ -8,13 +7,7 @@ describe('Bulk Create Users XSS Prevention', () => {
     })
 
     it('should prevent XSS via CSV separator input', () => {
-        const usersPage = SiteSettingsUsers.visitGlobal()
-        let bulkUserCreationPage
-        manageUsersFrame().within(() => {
-            bulkUserCreationPage = usersPage.startBulkUserCreation()
-        })
-        // the file input belongs to the upload view alone
-        frameBody().find('#csvFile').should('exist')
+        const bulkUserCreationPage = openBulkUserCreation()
         frameBody().within(() => {
             bulkUserCreationPage.setSeparator(',<script>alert("XSS")</script>')
             bulkUserCreationPage.getSeparator().then((separator) => {
@@ -24,13 +17,7 @@ describe('Bulk Create Users XSS Prevention', () => {
     })
 
     it('should create users with valid data', () => {
-        const usersPage = SiteSettingsUsers.visitGlobal()
-        let bulkUserCreationPage
-        manageUsersFrame().within(() => {
-            bulkUserCreationPage = usersPage.startBulkUserCreation()
-        })
-        // the file input belongs to the upload view alone
-        frameBody().find('#csvFile').should('exist')
+        const bulkUserCreationPage = openBulkUserCreation()
         frameBody().within(() => {
             bulkUserCreationPage.setCsvFile('csv/bulkCreateUsersXSS.csv')
             bulkUserCreationPage.setSeparator(',')
