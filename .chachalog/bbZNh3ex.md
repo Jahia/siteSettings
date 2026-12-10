@@ -2,4 +2,4 @@
 siteSettings: patch
 ---
 
-Fixed the CSV field separator of the bulk user import so a quote character shows correctly when the form is displayed again.
+Fixed the bulk user import form so a quote typed as the CSV separator shows correctly when the form reloads.
