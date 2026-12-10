@@ -17,6 +17,7 @@ package org.jahia.modules.sitesettings.users.management;
 
 import java.io.Serializable;
 
+import au.com.bytecode.opencsv.CSVParser;
 import org.jahia.utils.i18n.Messages;
 import org.springframework.binding.message.MessageBuilder;
 import org.springframework.binding.validation.ValidationContext;
@@ -29,7 +30,8 @@ import org.springframework.web.multipart.MultipartFile;
 public class CsvFile implements Serializable {
     private static final long serialVersionUID = 2592011306396271299L;
     private char csvSeparator;
-    private MultipartFile csvFile;
+    // an upload is never kept across requests, and the flow saves its state before each render
+    private transient MultipartFile csvFile;
 
     public char getCsvSeparator() {
         return csvSeparator;
@@ -52,6 +54,11 @@ public class CsvFile implements Serializable {
         if (csvFile == null || csvFile.isEmpty()) {
             context.getMessageContext().addMessage(new MessageBuilder().error().source("csvFile")
                     .defaultText(Messages.get("resources.JahiaSiteSettings", "siteSettings.users.bulk.errors.missing.import", LocaleContextHolder.getLocale())).build());
+        }
+        // the CSV parser refuses a separator equal to its quote or escape character
+        if (csvSeparator == CSVParser.DEFAULT_QUOTE_CHARACTER || csvSeparator == CSVParser.DEFAULT_ESCAPE_CHARACTER) {
+            context.getMessageContext().addMessage(new MessageBuilder().error().source("csvSeparator")
+                    .defaultText(Messages.get("resources.JahiaSiteSettings", "siteSettings.users.bulk.errors.separator", LocaleContextHolder.getLocale())).build());
         }
     }
 }
