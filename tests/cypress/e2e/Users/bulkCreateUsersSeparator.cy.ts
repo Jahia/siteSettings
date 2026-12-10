@@ -5,6 +5,7 @@ import { frameBody, openBulkUserCreation } from '../../support/manageUsersFrame'
 const FIXTURE = 'csv/bulkCreateUsersBackslashSeparator.csv'
 const USER = 'csvseparatoruser'
 const MESSAGE = 'The CSV separator cannot be a double quote (") or a backslash (\\).'
+const MISSING_FILE_MESSAGE = 'You must specify a valid import file.'
 
 describe('Bulk create users - CSV separator validation', () => {
     beforeEach(() => {
@@ -21,7 +22,16 @@ describe('Bulk create users - CSV separator validation', () => {
             variables: { username },
         })
 
-    // a regression would create the user, so a rerun starts without it
+    const expectAlert = (message: string) =>
+        frameBody()
+            .find('.alert-danger')
+            .should(($alerts) => {
+                const texts = [...$alerts].map((alert) =>
+                    alert.textContent.replace('×', '').replace(/\s+/g, ' ').trim(),
+                )
+                expect(texts).to.include(message)
+            })
+
     after(() => {
         cy.login()
         readUser(USER)
@@ -33,8 +43,6 @@ describe('Bulk create users - CSV separator validation', () => {
             })
         cy.logout()
     })
-
-    // the titles name each character, because a log marker carries the title to the server unescaped
     ;[
         { name: 'a backslash', separator: '\\' },
         { name: 'a double quote', separator: '"' },
@@ -47,17 +55,20 @@ describe('Bulk create users - CSV separator validation', () => {
                 bulkUserCreationPage.save()
             })
 
-            frameBody()
-                .find('.alert-danger')
-                .should(($alerts) => {
-                    const texts = [...$alerts].map((alert) =>
-                        alert.textContent.replace('×', '').replace(/\s+/g, ' ').trim(),
-                    )
-                    expect(texts).to.include(MESSAGE)
-                })
-            // the rejected form answers on the upload view, which the file input belongs to alone
+            expectAlert(MESSAGE)
             frameBody().find('#csvFile').should('exist')
             readUser(USER).its('data.admin.userAdmin.user').should('eq', null)
         })
+    })
+
+    it('rejects an empty file on the upload view', () => {
+        openBulkUserCreation()
+        frameBody().within(() => {
+            cy.get('#csvFile').selectFile({ contents: Cypress.Buffer.from(''), fileName: 'empty.csv' })
+            cy.get('[name="_eventId_confirm"]').click()
+        })
+
+        expectAlert(MISSING_FILE_MESSAGE)
+        frameBody().find('#csvFile').should('exist')
     })
 })
