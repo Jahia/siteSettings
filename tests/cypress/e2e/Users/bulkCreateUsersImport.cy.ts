@@ -1,4 +1,4 @@
-import { createSite, deleteSite, deleteUser, jfaker } from '@jahia/cypress'
+import { createSite, deleteSite, deleteUser, getUserPath, jfaker } from '@jahia/cypress'
 import { frameBody, openBulkUserCreation } from '../../support/manageUsersFrame'
 import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
 import { BulkUserCreationPage } from '../../page-object/bulkUserCreationPage'
@@ -260,15 +260,11 @@ describe('Bulk create users - CSV import from a site', () => {
     const siteKey = jfaker.internet.domainWord({ safe: true })
     let siteUsers: { username: string }[] = []
 
-    // every jnt:user of that name, in whichever store it lives
-    const userPaths = (username: string) =>
-        cy
-            .apollo({
-                queryFile: 'graphql/getNodePathsByQuery.graphql',
-                variables: { query: `select * from [jnt:user] where localname()='${username}'` },
-            })
-            .its('data.jcr.nodesByQuery.nodes')
-            .then((nodes: { path: string }[]) => nodes.map(({ path }) => path))
+    // the path of the user, or null; a lookup on a site falls back to the global store
+    const userPath = (username: string, site?: string) =>
+        getUserPath(username, site).then(
+            (result) => (result?.data?.admin?.userAdmin?.user?.node?.path ?? null) as string | null,
+        )
 
     // a regression that files the users in the global store would leave them there, past the site
     const removeGlobalLeftovers = () => siteUsers.forEach(({ username }) => deleteUser(username))
@@ -291,8 +287,8 @@ describe('Bulk create users - CSV import from a site', () => {
 
     it('creates every user of the file in the store of the site, and none in the global store', () => {
         expect(siteUsers).to.have.length.greaterThan(1)
-        // the premise: no user of the file exists yet, in any store
-        siteUsers.forEach(({ username }) => userPaths(username).should('be.empty'))
+        // the premise: no user of the file exists yet, in either store
+        siteUsers.forEach(({ username }) => userPath(username, siteKey).should('eq', null))
 
         cy.login()
         // the screen of the site renders in the page itself, with no frame around it
@@ -309,12 +305,11 @@ describe('Bulk create users - CSV import from a site', () => {
         })
 
         siteUsers.forEach(({ username }) => {
-            userPaths(username).should((paths) => {
-                expect(paths, username).to.have.length(1)
-                expect(paths[0]).to.match(
-                    new RegExp(`^/sites/${siteKey}/users/.*/${Cypress._.escapeRegExp(username)}$`),
-                )
-            })
+            userPath(username, siteKey).should(
+                'match',
+                new RegExp(`^/sites/${siteKey}/users/.*/${Cypress._.escapeRegExp(username)}$`),
+            )
+            userPath(username).should('eq', null)
         })
     })
 })
