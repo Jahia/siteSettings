@@ -1,5 +1,5 @@
 import { deleteUser } from '@jahia/cypress'
-import { frameBody, openBulkUserCreation } from '../../support/manageUsersFrame'
+import { alertTexts, frameBody, openBulkUserCreation } from '../../support/manageUsersFrame'
 
 // Migrated from ManageUsersTest#importCSVUsers of Jahia/selenium (FT-029, FT-030 of Jahia/selenium#1604).
 type CsvRow = Record<string, string>
@@ -54,11 +54,6 @@ describe('Bulk create users - CSV import', () => {
         [...users, ...noPasswordUsers, ...mixedCleanup, ...invalidNameRows].forEach((row) =>
             deleteUser(row['j:nodename']),
         )
-
-    /* The text of each alert of a kind, whole. A substring match would let "Successfully created user
-     * csv1" pass on the alert of csv19 with csv1 missing. */
-    const alertTexts = ($alerts: JQuery<HTMLElement>) =>
-        [...$alerts].map((alert) => alert.textContent.replace('×', '').replace(/\s+/g, ' ').trim())
 
     // the caller waits for what the submit renders, which tells the answer from the upload view it leaves
     const importCsv = (fixture: string) => {
