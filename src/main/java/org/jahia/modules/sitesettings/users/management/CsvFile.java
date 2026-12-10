@@ -31,7 +31,7 @@ public class CsvFile implements Serializable {
     private static final long serialVersionUID = 2592011306396271299L;
     private char csvSeparator;
     // an upload is never kept across requests, and the flow saves its state before each render
-    private transient MultipartFile csvFile;
+    private transient MultipartFile uploadedFile;
 
     public char getCsvSeparator() {
         return csvSeparator;
@@ -43,15 +43,15 @@ public class CsvFile implements Serializable {
     }
 
     public MultipartFile getCsvFile() {
-        return csvFile;
+        return uploadedFile;
     }
 
     public void setCsvFile(MultipartFile csvFile) {
-        this.csvFile = csvFile;
+        this.uploadedFile = csvFile;
     }
 
     public void validateBulkCreateUser(ValidationContext context) {
-        if (csvFile == null || csvFile.isEmpty()) {
+        if (uploadedFile == null || uploadedFile.isEmpty()) {
             context.getMessageContext().addMessage(new MessageBuilder().error().source("csvFile")
                     .defaultText(Messages.get("resources.JahiaSiteSettings", "siteSettings.users.bulk.errors.missing.import", LocaleContextHolder.getLocale())).build());
         }
