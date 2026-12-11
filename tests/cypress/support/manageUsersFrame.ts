@@ -37,3 +37,8 @@ export const openBulkUserCreation = (): BulkUserCreationPage => {
     frameBody().find('#csvFile').should('exist')
     return new BulkUserCreationPage()
 }
+
+/* The text of each alert of a kind, whole. A substring match would let "Successfully created user
+ * csv1" pass on the alert of csv19 with csv1 missing. */
+export const alertTexts = ($alerts: JQuery<HTMLElement>): string[] =>
+    [...$alerts].map((alert) => alert.textContent.replace('×', '').replace(/\s+/g, ' ').trim())
