@@ -84,6 +84,11 @@ export class SiteSettingsUsers extends SiteSettingsPage {
         return this
     }
 
+    // the number of users the search found, or the display limit, which both messages render in bold
+    foundCount(): Cypress.Chainable<number> {
+        return cy.contains('h4', 'Search results').next('p').find('strong').first().invoke('text').then(Number)
+    }
+
     verifyNoUsersFound() {
         cy.contains('td', 'No users found.').should('be.visible')
         return this

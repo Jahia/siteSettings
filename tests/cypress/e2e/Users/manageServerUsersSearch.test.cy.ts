@@ -59,14 +59,14 @@ describe('Manage Users - search of the server users', () => {
             .verifyNoUsersFound()
     })
 
+    // the list shows the first users only, so a cleared search is checked on its count, not on its rows
     it('lists the users again once the search is cleared (FT-006)', () => {
-        SiteSettingsUsers.visitServer()
+        const users = SiteSettingsUsers.visitServer()
             .search(searched.username)
             .verifyUserListed(searched.username)
             .verifyUserNotListed(unrelated)
-            .search('')
-            .verifyUserListed(searched.username)
-            .verifyUserListed(unrelated)
+        users.foundCount().should('eq', 1)
+        users.search('').foundCount().should('be.gte', 2)
     })
 
     // the property a search is restricted to, a value of that property, and a value of another one

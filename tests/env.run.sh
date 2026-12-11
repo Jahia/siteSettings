@@ -78,7 +78,7 @@ fi
 for file in ./node_modules/@jahia/cypress/scripts/script-*; do
   [[ -e "$file" ]] || continue
   echo "$(date +'%d %B %Y - %k:%M') == Executing script: $(basename "$file") =="
-  HTTP_CODE=$(curl -s -S -o ./run-artifacts/script-response.json -w '%{http_code}' -u root:${SUPER_USER_PASSWORD} -X POST ${JAHIA_URL}/modules/api/provisioning --form script='[{"executeScript":"'"$(basename "$file")"'"}]' --form file=@"$file")
+  HTTP_CODE=$(curl -s -S -o ./run-artifacts/script-response.json -w '%{http_code}' -u "root:${SUPER_USER_PASSWORD}" -X POST ${JAHIA_URL}/modules/api/provisioning --form script='[{"executeScript":"'"$(basename "$file")"'"}]' --form file=@"$file")
   cat ./run-artifacts/script-response.json; echo
   if [[ "$HTTP_CODE" != "200" ]] || grep -q '\.failed' ./run-artifacts/script-response.json; then
     echo "SCRIPT FAILURE ($(basename "$file"), HTTP ${HTTP_CODE}) - EXITING SCRIPT, NOT RUNNING THE TESTS"
