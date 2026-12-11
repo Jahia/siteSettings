@@ -9,19 +9,38 @@ import { createSite, createUser, deleteSite, deleteUser, grantRoles, jfaker, sta
 import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
 
 describe('Manage Users - email notifications of a server user', () => {
-    const uniq = jfaker.string.alphanumeric({ length: 8, casing: 'lower', safe: true })
-    const siteKey = `notifications${uniq}`
+    const siteKey = jfaker.internet.domainWord({ safe: true })
     const homePath = `/sites/${siteKey}/home`
+    // the subject escapes an apostrophe of the full name, as in O'Hara, so the names have none
+    const nameWithoutApostrophe = (generate: () => string): string => {
+        const name = generate()
+        return name.includes("'") ? nameWithoutApostrophe(generate) : name
+    }
     const editor = {
-        username: `editor${uniq}`,
-        password: jfaker.internet.password(),
-        firstName: `firstname${uniq}`,
-        lastName: `lastname${uniq}`,
-        email: `editor${uniq}@notifications.example.com`,
+        username: jfaker.internet.username({ safe: true }),
+        password: 'password',
+        firstName: nameWithoutApostrophe(() => jfaker.person.firstName({ safe: true })),
+        lastName: nameWithoutApostrophe(() => jfaker.person.lastName({ safe: true })),
+        email: jfaker.internet.email({ safe: true }),
+    }
+
+    // JBPMMailProducer cuts a subject with WordUtils.abbreviate(subject, 60, 74, "..."): at the
+    // first space after its 60th character, at most at its 74th, and appends "..."
+    const abbreviateLikeJahia = (subject: string) => {
+        if (subject.length <= 60) {
+            return subject
+        }
+        const space = subject.indexOf(' ', 60)
+        if (space === -1) {
+            return subject.length > 74 ? `${subject.substring(0, 74)}...` : subject
+        }
+        return `${subject.substring(0, Math.min(space, 74))}...`
     }
     // the subjects of the mail templates of the 1-step publication workflow, the site title being its key
-    const requestSubject = `Publication request by ${editor.firstName} ${editor.lastName} for ${siteKey}`
-    const rejectionSubject = `Publication rejected by root for ${siteKey}`
+    const requestSubject = abbreviateLikeJahia(
+        `Publication request by ${editor.firstName} ${editor.lastName} for ${siteKey}`,
+    )
+    const rejectionSubject = abbreviateLikeJahia(`Publication rejected by root for ${siteKey}`)
 
     // searched on the fixed start of each subject, and compared whole once found, so a
     // mismatch prints the subject Jahia sent instead of timing out

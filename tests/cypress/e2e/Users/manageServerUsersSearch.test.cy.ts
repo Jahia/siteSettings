@@ -8,19 +8,28 @@ import { createUser, deleteUser, jfaker } from '@jahia/cypress'
 import { SearchProperty, SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
 
 describe('Manage Users - search of the server users', () => {
-    const uniq = jfaker.string.alphanumeric({ length: 8, casing: 'lower', safe: true })
-    const password = jfaker.internet.password()
+    const password = 'password'
 
-    // every property holds a value that no other user has, and no property contains another one
-    const searched = {
-        username: `searched${uniq}`,
-        firstName: `firstname${uniq}`,
-        lastName: `lastname${uniq}`,
-        email: `${uniq}@searched.example.com`,
-        organization: `organization${uniq}`,
+    const generate = () => ({
+        searched: {
+            username: jfaker.internet.username({ safe: true }),
+            firstName: jfaker.person.firstName({ safe: true }),
+            lastName: jfaker.person.lastName({ safe: true }),
+            email: jfaker.internet.email({ safe: true }),
+            organization: jfaker.internet.domainWord({ safe: true }),
+        },
+        unrelated: jfaker.internet.username({ safe: true }),
+    })
+    // no value contains another one, so a search for one value never lists the user for another
+    const overlaps = (values: string[]) =>
+        values.some((value, i) =>
+            values.some((other, j) => i !== j && other.toLowerCase().includes(value.toLowerCase())),
+        )
+    let data = generate()
+    while (overlaps([...Object.values(data.searched), data.unrelated])) {
+        data = generate()
     }
-    // a user that matches none of the terms above
-    const unrelated = `unrelated${uniq}`
+    const { searched, unrelated } = data
 
     const allButLast = (value: string) => value.substring(0, value.length - 1)
 
@@ -55,7 +64,9 @@ describe('Manage Users - search of the server users', () => {
     })
 
     it('shows "No users found." when a search matches no user (FT-005)', () => {
-        SiteSettingsUsers.visitServer().search(`nomatch${uniq}`).verifyNoUsersFound()
+        SiteSettingsUsers.visitServer()
+            .search(jfaker.string.uuid({ safe: true }))
+            .verifyNoUsersFound()
     })
 
     it('lists the users again once the search is cleared (FT-006)', () => {

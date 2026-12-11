@@ -9,8 +9,7 @@ import { jfaker } from '@jahia/cypress'
 import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
 
 describe('Manage Users - checks of the user creation form', () => {
-    const uniq = jfaker.string.alphanumeric({ length: 8, casing: 'lower', safe: true })
-    const password = jfaker.internet.password()
+    const password = 'password'
 
     const verifyNotCreated = (username: string) => {
         SiteSettingsUsers.visitServer().search(username).verifyNoUsersFound()
@@ -30,7 +29,7 @@ describe('Manage Users - checks of the user creation form', () => {
     })
 
     it('refuses a user with no password and no confirmation (FT-015)', () => {
-        const username = `nopassword${uniq}`
+        const username = jfaker.internet.username({ safe: true })
         SiteSettingsUsers.visitServer()
             .startUserCreation()
             .setUsername(username)
@@ -40,7 +39,7 @@ describe('Manage Users - checks of the user creation form', () => {
     })
 
     it('refuses a user with a password and no confirmation (FT-016)', () => {
-        const username = `noconfirmation${uniq}`
+        const username = jfaker.internet.username({ safe: true })
         SiteSettingsUsers.visitServer()
             .startUserCreation()
             .setUsername(username)
@@ -51,7 +50,7 @@ describe('Manage Users - checks of the user creation form', () => {
     })
 
     it('reports a password mismatch and an invalid email address from the same submit (FT-017)', () => {
-        const username = `mismatch${uniq}`
+        const username = jfaker.internet.username({ safe: true })
         SiteSettingsUsers.visitServer()
             .startUserCreation()
             .setUsername(username)

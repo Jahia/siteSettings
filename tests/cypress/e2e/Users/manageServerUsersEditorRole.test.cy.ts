@@ -6,11 +6,10 @@ import { createSite, createUser, deleteSite, deleteUser, grantRoles, jfaker } fr
 import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
 
 describe('Manage Users - a user granted the editor role on a site', () => {
-    const uniq = jfaker.string.alphanumeric({ length: 8, casing: 'lower', safe: true })
-    const siteKey = `editorrole${uniq}`
-    const password = jfaker.internet.password()
-    const englishEditor = `eneditor${uniq}`
-    const frenchEditor = `freditor${uniq}`
+    const siteKey = jfaker.internet.domainWord({ safe: true })
+    const password = 'password'
+    const englishEditor = `en_${jfaker.internet.username({ safe: true })}`
+    const frenchEditor = `fr_${jfaker.internet.username({ safe: true })}`
 
     // the dashboard reads "My projects" in English and "Mes projets" in French
     const verifyDashboardText = (text: string) => {

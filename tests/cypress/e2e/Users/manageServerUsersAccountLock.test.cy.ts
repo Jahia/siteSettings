@@ -5,9 +5,8 @@ import { createUser, deleteUser, jfaker } from '@jahia/cypress'
 import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
 
 describe('Manage Users - account lock of a server user', () => {
-    const uniq = jfaker.string.alphanumeric({ length: 8, casing: 'lower', safe: true })
-    const username = `locked${uniq}`
-    const password = jfaker.internet.password()
+    const username = jfaker.internet.username({ safe: true })
+    const password = 'password'
     const lockedMessage =
         'Your user account is currently locked out. Please contact the system administrator to reset it.'
 

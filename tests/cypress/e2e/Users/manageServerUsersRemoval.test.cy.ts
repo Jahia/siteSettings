@@ -5,18 +5,20 @@ import { createUser, deleteUser, jfaker } from '@jahia/cypress'
 import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
 
 describe('Manage Users - removal of server users', () => {
-    const uniq = jfaker.string.alphanumeric({ length: 8, casing: 'lower', safe: true })
-    const password = jfaker.internet.password()
+    const password = 'password'
 
-    const removed = `removed${uniq}`
-    // the users of the bulk removal share a prefix, so one search lists them all
-    const bulkPrefix = `bulk${uniq}`
-    const bulkUsers = ['a', 'b', 'c', 'd'].map((suffix) => `${bulkPrefix}${suffix}`)
-    // a user that stays, to show that the bulk removal deletes the selected users only
-    const kept = `${bulkPrefix}kept`
+    const removed = jfaker.internet.username({ safe: true })
+    // the users of the bulk removal share an organization, so one search lists them all
+    const bulkOrganization = jfaker.internet.domainWord({ safe: true })
+    const bulkUsers = [1, 2, 3, 4].map(() => jfaker.internet.username({ safe: true }))
+    // a user of the same organization that stays, to show that the bulk removal deletes the selected users only
+    const kept = `kept_${jfaker.internet.username({ safe: true })}`
 
     before(() => {
-        ;[removed, ...bulkUsers, kept].forEach((username) => createUser(username, password))
+        createUser(removed, password)
+        ;[...bulkUsers, kept].forEach((username) =>
+            createUser(username, password, [{ name: 'j:organization', value: bulkOrganization }]),
+        )
     })
 
     beforeEach(() => {
@@ -36,7 +38,7 @@ describe('Manage Users - removal of server users', () => {
     })
 
     it('lists the selected users on a confirmation view before removing them (FT-022)', () => {
-        const usersPage = SiteSettingsUsers.visitServer().search(bulkPrefix)
+        const usersPage = SiteSettingsUsers.visitServer().search(bulkOrganization)
         bulkUsers.forEach((username) => usersPage.selectUser(username))
         const confirmation = usersPage.removeSelectedUsers()
         bulkUsers.forEach((username) => confirmation.verifyUserListed(username))
@@ -44,12 +46,12 @@ describe('Manage Users - removal of server users', () => {
     })
 
     it('removes each selected user on confirmation and reports each removal (FT-023)', () => {
-        const usersPage = SiteSettingsUsers.visitServer().search(bulkPrefix)
+        const usersPage = SiteSettingsUsers.visitServer().search(bulkOrganization)
         bulkUsers.forEach((username) => usersPage.selectUser(username))
         usersPage.removeSelectedUsers().confirm()
         bulkUsers.forEach((username) => usersPage.verifySuccessMessage(`Successfully removed ${username}.`))
 
-        const remaining = SiteSettingsUsers.visitServer().search(bulkPrefix).verifyUserListed(kept)
+        const remaining = SiteSettingsUsers.visitServer().search(bulkOrganization).verifyUserListed(kept)
         bulkUsers.forEach((username) => remaining.verifyUserNotListed(username))
     })
 })

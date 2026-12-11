@@ -4,15 +4,14 @@ import { createUser, deleteUser, jfaker } from '@jahia/cypress'
 import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
 
 describe('Manage Users - edition of a server user', () => {
-    const uniq = jfaker.string.alphanumeric({ length: 8, casing: 'lower', safe: true })
-    const username = `edited${uniq}`
-    const password = jfaker.internet.password()
+    const username = jfaker.internet.username({ safe: true })
+    const password = 'password'
 
     const profile = {
-        firstName: `firstname${uniq}`,
-        lastName: `lastname${uniq}`,
-        email: `${uniq}@edited.example.com`,
-        organization: `organization${uniq}`,
+        firstName: jfaker.person.firstName({ safe: true }),
+        lastName: jfaker.person.lastName({ safe: true }),
+        email: jfaker.internet.email({ safe: true }),
+        organization: jfaker.company.name({ safe: true }),
         preferredLanguage: 'en',
     }
 
@@ -58,19 +57,19 @@ describe('Manage Users - edition of a server user', () => {
     })
 
     it('saves nothing when the edit is cancelled (FT-002)', () => {
-        SiteSettingsUsers.visitServer().openUserForEdit(username).setFirstname(`changed${uniq}`).cancel()
+        SiteSettingsUsers.visitServer().openUserForEdit(username).setFirstname(`changed${profile.firstName}`).cancel()
 
         SiteSettingsUsers.visitServer().openUserForEdit(username).verifyFirstname(profile.firstName)
     })
 
     it('saves every edited field, the password included (FT-003)', () => {
         const updated = {
-            firstName: `newfirstname${uniq}`,
-            lastName: `newlastname${uniq}`,
-            email: `${uniq}@updated.example.com`,
-            organization: `neworganization${uniq}`,
+            firstName: `new${profile.firstName}`,
+            lastName: `new${profile.lastName}`,
+            email: `new${profile.email}`,
+            organization: `new${profile.organization}`,
             preferredLanguage: 'fr',
-            password: jfaker.internet.password(),
+            password: 'newpassword',
         }
 
         SiteSettingsUsers.visitServer()
