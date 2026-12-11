@@ -1,5 +1,5 @@
 import { deleteUser } from '@jahia/cypress'
-import { alertTexts, frameBody, openBulkUserCreation } from '../../support/manageUsersFrame'
+import { alertTexts, frameBody, openBulkUserCreation, readUser } from '../../support/manageUsersFrame'
 
 // Migrated from ManageUsersTest#importCSVUsers of Jahia/selenium (FT-029, FT-030 of Jahia/selenium#1604).
 type CsvRow = Record<string, string>
@@ -37,12 +37,6 @@ describe('Bulk create users - CSV import', () => {
     let mixedNewUsers: CsvRow[] = []
     let mixedCleanup: CsvRow[] = []
     let invalidNameRows: CsvRow[] = []
-
-    const readUser = (username: string) =>
-        cy.apollo({
-            queryFile: 'graphql/getUserImportedColumns.graphql',
-            variables: { username },
-        })
 
     const listUserUuids = () =>
         cy
