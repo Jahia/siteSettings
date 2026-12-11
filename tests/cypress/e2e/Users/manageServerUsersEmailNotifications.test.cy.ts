@@ -23,7 +23,9 @@ describe('Manage Users - email notifications of a server user', () => {
     const requestSubject = `Publication request by ${editor.firstName} ${editor.lastName} for ${siteKey}`
     const rejectionSubject = `Publication rejected by root for ${siteKey}`
 
-    const query = (subject: string) => `to:${editor.email} subject:"${subject}"`
+    // searched on the fixed start of each subject, and compared whole once found, so a
+    // mismatch prints the subject Jahia sent instead of timing out
+    const query = (subject: string) => `to:${editor.email} subject:"${subject.split(' by ')[0]}"`
 
     // the one mail of a subject to the editor, once it arrives
     const receivedMail = (subject: string) =>
