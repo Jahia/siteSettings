@@ -1,5 +1,5 @@
 import { createSite, deleteSite, deleteUser, getUserPath, jfaker } from '@jahia/cypress'
-import { frameBody, openBulkUserCreation } from '../../support/manageUsersFrame'
+import { alertTexts, frameBody, openBulkUserCreation, readUser } from '../../support/manageUsersFrame'
 import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
 import { BulkUserCreationPage } from '../../page-object/bulkUserCreationPage'
 
@@ -45,12 +45,6 @@ describe('Bulk create users - CSV import', () => {
     let mixedNewUsers: CsvRow[] = []
     let mixedCleanup: CsvRow[] = []
     let invalidNameRows: CsvRow[] = []
-
-    const readUser = (username: string) =>
-        cy.apollo({
-            queryFile: 'graphql/getUserImportedColumns.graphql',
-            variables: { username },
-        })
 
     const listUserUuids = () =>
         cy
