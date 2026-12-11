@@ -1,7 +1,7 @@
 import { createSite, createUser, deleteNode, deleteSite, deleteUser, grantRoles, jfaker } from '@jahia/cypress'
 import { BulkUserCreationPage } from '../../page-object/bulkUserCreationPage'
 import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
-import { frameBody, openBulkUserCreation } from '../../support/manageUsersFrame'
+import { alertTexts, frameBody, openBulkUserCreation } from '../../support/manageUsersFrame'
 
 const SITE = jfaker.internet.domainWord({ safe: true })
 const SITE_ADMIN = jfaker.internet.username({ safe: true })
@@ -9,6 +9,7 @@ const SITE_ADMIN_PASSWORD = 'password'
 const INJECTED_ID = 'injected-by-separator'
 const MULTI_CHARACTER_SEPARATOR = `"><img id="${INJECTED_ID}" src="x">`
 const SEPARATOR_ATTRIBUTES = ['class', 'id', 'maxlength', 'name', 'type', 'value']
+const SEPARATOR_ERROR = 'The CSV separator cannot be a double quote (") or a backslash (\\).'
 
 // The site route renders the plain view for a user whose jahia.ui.theme is default. A logged-in session
 // otherwise resolves to jahia-anthracite and renders the material view, and a theme passed as a request
@@ -67,7 +68,11 @@ describe('Bulk Create Users XSS Prevention', () => {
                 // no CSV file: the validation fails and the server renders the upload view again
                 bulkUserCreationPage.save()
             })
-            view.body().find('.alert-danger').should('exist')
+            view.body()
+                .find('.alert-danger')
+                .should(($alerts) => {
+                    expect(alertTexts($alerts)).to.include(SEPARATOR_ERROR)
+                })
             view.body()
                 .find('#csvSeparator')
                 .should('have.class', view.inputClass)
