@@ -33,7 +33,7 @@ describe('Bulk create users - CSV separator validation', () => {
                 expect(texts).to.include(message)
             })
 
-    after(() => {
+    const removeUser = () => {
         cy.login()
         readUser(USER)
             .its('data.admin.userAdmin')
@@ -43,7 +43,10 @@ describe('Bulk create users - CSV separator validation', () => {
                 }
             })
         cy.logout()
-    })
+    }
+
+    before(removeUser)
+    after(removeUser)
     ;[
         { name: 'a backslash', separator: '\\' },
         { name: 'a double quote', separator: '"' },
