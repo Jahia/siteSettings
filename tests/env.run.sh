@@ -73,6 +73,15 @@ if [[ $? -eq 1 ]]; then
   exit 1
 fi
 
+# The scripts that @jahia/cypress ships, such as script-setup-smtp.groovy, which points the mail
+# service of Jahia at the SMTP_SERVER_URL of the processing node
+for file in ./node_modules/@jahia/cypress/scripts/script-*; do
+  [[ -e "$file" ]] || continue
+  echo "$(date +'%d %B %Y - %k:%M') == Executing script: $(basename "$file") =="
+  curl -u root:${SUPER_USER_PASSWORD} -X POST ${JAHIA_URL}/modules/api/provisioning --form script='[{"executeScript":"'"$(basename "$file")"'"}]' --form file=@"$file"
+  echo
+done
+
 if [[ -d artifacts/ && $MANIFEST == *"build"* ]]; then
   # If we're building the module (and manifest name contains build), then we'll end up pushing that module individually
   # The artifacts folder is created by the build stage, when running in snapshot the docker container is not going to contain that folder
