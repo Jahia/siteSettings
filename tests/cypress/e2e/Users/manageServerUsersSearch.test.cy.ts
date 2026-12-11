@@ -10,26 +10,18 @@ import { SearchProperty, SiteSettingsUsers } from '../../page-object/siteSetting
 describe('Manage Users - search of the server users', () => {
     const password = 'password'
 
-    const generate = () => ({
-        searched: {
-            username: jfaker.internet.username({ safe: true }),
-            firstName: jfaker.person.firstName({ safe: true }),
-            lastName: jfaker.person.lastName({ safe: true }),
-            email: jfaker.internet.email({ safe: true }),
-            organization: jfaker.internet.domainWord({ safe: true }),
-        },
-        unrelated: jfaker.internet.username({ safe: true }),
-    })
-    // no value contains another one, so a search for one value never lists the user for another
-    const overlaps = (values: string[]) =>
-        values.some((value, i) =>
-            values.some((other, j) => i !== j && other.toLowerCase().includes(value.toLowerCase())),
-        )
-    let data = generate()
-    while (overlaps([...Object.values(data.searched), data.unrelated])) {
-        data = generate()
+    const searched = {
+        username: jfaker.internet.username({ safe: true }),
+        firstName: jfaker.person.firstName({ safe: true }),
+        lastName: jfaker.person.lastName({ safe: true }),
+        email: jfaker.internet.email({ safe: true }),
+        // a letter prefix and digits, so no faker name, user name or email can contain it, and a
+        // search for another property restricted to the organization never matches by chance
+        organization: `org-${jfaker.string.numeric({ length: 8, safe: true })}`,
     }
-    const { searched, unrelated } = data
+    // a letter prefix and digits, so none of the faker values above can be a substring of its name,
+    // and each check that this user is not listed means that the search applied its term
+    const unrelated = `unique-${jfaker.string.numeric({ length: 12, safe: true })}`
 
     const allButLast = (value: string) => value.substring(0, value.length - 1)
 

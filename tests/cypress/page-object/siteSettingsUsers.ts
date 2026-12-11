@@ -100,13 +100,19 @@ export class SiteSettingsUsers extends BasePage {
         return this
     }
 
+    // the whole link text, so a user name never matches a longer one that starts with it
+    private static userLink(username: string) {
+        const escaped = username.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        return new RegExp(`^\\s*${escaped}\\s*$`)
+    }
+
     verifyUserListed(username: string) {
-        cy.contains('td a', username).should('exist')
+        cy.contains('td a', SiteSettingsUsers.userLink(username)).should('exist')
         return this
     }
 
     verifyUserNotListed(username: string) {
-        cy.contains('td a', username).should('not.exist')
+        cy.contains('td a', SiteSettingsUsers.userLink(username)).should('not.exist')
         return this
     }
 
