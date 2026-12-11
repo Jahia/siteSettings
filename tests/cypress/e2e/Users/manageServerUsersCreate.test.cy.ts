@@ -26,7 +26,9 @@ describe('Manage Users - checks of the user creation form', () => {
     })
 
     after(() => {
-        ;[existing, ...rejected].forEach((username) => deleteUser(username))
+        for (const username of [existing, ...rejected]) {
+            deleteUser(username)
+        }
     })
 
     it('refuses a user with no user name (FT-013)', () => {

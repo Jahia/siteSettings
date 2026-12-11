@@ -13,10 +13,11 @@ describe('Manage Users - removal of server users', () => {
     const bulkUsers = [1, 2, 3, 4].map(() => jfaker.internet.username({ safe: true }))
     // a user of the same organization that stays, to show that the bulk removal deletes the selected users only
     const kept = `kept_${jfaker.internet.username({ safe: true })}`
+    const organizationUsers = [...bulkUsers, kept]
 
     before(() => {
         createUser(removed, password)
-        ;[...bulkUsers, kept].forEach((username) =>
+        organizationUsers.forEach((username) =>
             createUser(username, password, [{ name: 'j:organization', value: bulkOrganization }]),
         )
     })
@@ -27,7 +28,9 @@ describe('Manage Users - removal of server users', () => {
 
     after(() => {
         // a failed removal leaves its users behind
-        ;[removed, ...bulkUsers, kept].forEach((username) => deleteUser(username))
+        for (const username of [removed, ...organizationUsers]) {
+            deleteUser(username)
+        }
     })
 
     it('removes a user from its Export or Remove view, and the user is no longer found (FT-021)', () => {

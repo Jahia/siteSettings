@@ -45,14 +45,12 @@ describe('Manage Users - search of the server users', () => {
     })
 
     it('finds a user on each of its properties when the search covers all properties (FT-004)', () => {
-        ;[searched.username, searched.firstName, searched.lastName, searched.organization, searched.email].forEach(
-            (term) => {
-                SiteSettingsUsers.visitServer()
-                    .search(term)
-                    .verifyUserListed(searched.username)
-                    .verifyUserNotListed(unrelated)
-            },
-        )
+        for (const term of Object.values(searched)) {
+            SiteSettingsUsers.visitServer()
+                .search(term)
+                .verifyUserListed(searched.username)
+                .verifyUserNotListed(unrelated)
+        }
     })
 
     it('shows "No users found." when a search matches no user (FT-005)', () => {
