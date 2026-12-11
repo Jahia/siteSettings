@@ -1,8 +1,9 @@
 import { deleteUser } from '@jahia/cypress'
-import { frameBody, openBulkUserCreation } from '../../support/manageUsersFrame'
+import { alertTexts, frameBody, openBulkUserCreation, readUser } from '../../support/manageUsersFrame'
 
 // The CSV parser takes `"` as its quote character and `\` as its escape character, so neither can be the separator.
-const FIXTURE = 'csv/bulkCreateUsersBackslashSeparator.csv'
+const BACKSLASH_FIXTURE = 'csv/bulkCreateUsersBackslashSeparator.csv'
+const QUOTE_FIXTURE = 'csv/bulkCreateUsersQuoteSeparator.csv'
 const COMMA_FIXTURE = 'csv/bulkCreateUsersCommaSeparator.csv'
 const USER = 'csvseparatoruser'
 const MESSAGE = 'The CSV separator cannot be a double quote (") or a backslash (\\).'
@@ -17,21 +18,18 @@ describe('Bulk create users - CSV separator validation', () => {
         cy.logout()
     })
 
-    const readUser = (username: string) =>
-        cy.apollo({
-            queryFile: 'graphql/getUserImportedColumns.graphql',
-            variables: { username },
-        })
-
     const expectAlert = (message: string) =>
         frameBody()
             .find('.alert-danger')
             .should(($alerts) => {
-                const texts = [...$alerts].map((alert) =>
-                    alert.textContent.replace('×', '').replace(/\s+/g, ' ').trim(),
-                )
-                expect(texts).to.include(message)
+                expect(alertTexts($alerts)).to.include(message)
             })
+
+    const expectRejected = () => {
+        expectAlert(MESSAGE)
+        frameBody().find('#csvFile').should('exist')
+        readUser(USER).its('data.admin.userAdmin.user').should('eq', null)
+    }
 
     const removeUser = () => {
         cy.login()
@@ -48,28 +46,38 @@ describe('Bulk create users - CSV separator validation', () => {
     before(removeUser)
     after(removeUser)
     ;[
-        { name: 'a backslash', separator: '\\' },
-        { name: 'a double quote', separator: '"' },
-    ].forEach(({ name, separator }) => {
+        { name: 'a backslash', separator: '\\', fixture: BACKSLASH_FIXTURE },
+        { name: 'a double quote', separator: '"', fixture: QUOTE_FIXTURE },
+    ].forEach(({ name, separator, fixture }) => {
         it(`rejects ${name} as the separator on the upload view, and creates no user`, () => {
             const bulkUserCreationPage = openBulkUserCreation()
             frameBody().within(() => {
-                bulkUserCreationPage.setCsvFile(FIXTURE)
+                bulkUserCreationPage.setCsvFile(fixture)
                 bulkUserCreationPage.setSeparator(separator)
                 bulkUserCreationPage.save()
             })
 
-            expectAlert(MESSAGE)
-            frameBody().find('#csvFile').should('exist')
-            readUser(USER).its('data.admin.userAdmin.user').should('eq', null)
+            expectRejected()
         })
     })
 
+    // a browser cannot type NUL, so the case sets the value a crafted request would post
+    it('rejects a NUL separator on the upload view, and creates no user', () => {
+        const bulkUserCreationPage = openBulkUserCreation()
+        frameBody().within(() => {
+            bulkUserCreationPage.setCsvFile(COMMA_FIXTURE)
+            cy.get('#csvSeparator').invoke('val', '\u0000')
+            bulkUserCreationPage.save()
+        })
+
+        expectRejected()
+    })
+
     it('rejects an empty file on the upload view', () => {
-        openBulkUserCreation()
+        const bulkUserCreationPage = openBulkUserCreation()
         frameBody().within(() => {
             cy.get('#csvFile').selectFile({ contents: Cypress.Buffer.from(''), fileName: 'empty.csv' })
-            cy.get('[name="_eventId_confirm"]').click()
+            bulkUserCreationPage.save()
         })
 
         expectAlert(MISSING_FILE_MESSAGE)
@@ -80,7 +88,7 @@ describe('Bulk create users - CSV separator validation', () => {
         const bulkUserCreationPage = openBulkUserCreation()
         frameBody().within(() => {
             bulkUserCreationPage.setSeparator('\\')
-            cy.get('[name="_eventId_confirm"]').click()
+            bulkUserCreationPage.save()
         })
 
         expectAlert(MISSING_FILE_MESSAGE)
@@ -90,7 +98,7 @@ describe('Bulk create users - CSV separator validation', () => {
     it('imports the file once a valid separator replaces a rejected one', () => {
         const bulkUserCreationPage = openBulkUserCreation()
         frameBody().within(() => {
-            bulkUserCreationPage.setCsvFile(FIXTURE)
+            bulkUserCreationPage.setCsvFile(BACKSLASH_FIXTURE)
             bulkUserCreationPage.setSeparator('\\')
             bulkUserCreationPage.save()
         })

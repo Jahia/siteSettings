@@ -30,7 +30,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class CsvFile implements Serializable {
     private static final long serialVersionUID = 2592011306396271299L;
     private char csvSeparator;
-    // an upload is never kept across requests, and the flow saves its state before each render
+    // Spring Web Flow serializes the flow state, and a multipart upload is not Serializable
     private transient MultipartFile uploadedFile;
 
     public char getCsvSeparator() {
@@ -55,8 +55,9 @@ public class CsvFile implements Serializable {
             context.getMessageContext().addMessage(new MessageBuilder().error().source("csvFile")
                     .defaultText(Messages.get("resources.JahiaSiteSettings", "siteSettings.users.bulk.errors.missing.import", LocaleContextHolder.getLocale())).build());
         }
-        // the CSV parser refuses a separator equal to its quote or escape character
-        if (csvSeparator == CSVParser.DEFAULT_QUOTE_CHARACTER || csvSeparator == CSVParser.DEFAULT_ESCAPE_CHARACTER) {
+        // the CSV parser refuses a separator equal to its quote or escape character, or a NUL one
+        if (csvSeparator == CSVParser.DEFAULT_QUOTE_CHARACTER || csvSeparator == CSVParser.DEFAULT_ESCAPE_CHARACTER
+                || csvSeparator == CSVParser.NULL_CHARACTER) {
             context.getMessageContext().addMessage(new MessageBuilder().error().source("csvSeparator")
                     .defaultText(Messages.get("resources.JahiaSiteSettings", "siteSettings.users.bulk.errors.separator", LocaleContextHolder.getLocale())).build());
         }
