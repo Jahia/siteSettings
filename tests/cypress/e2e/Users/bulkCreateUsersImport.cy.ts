@@ -1,7 +1,6 @@
 import { createSite, deleteSite, deleteUser, getUserPath, jfaker } from '@jahia/cypress'
 import { alertTexts, frameBody, openBulkUserCreation, readUser } from '../../support/manageUsersFrame'
 import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
-import { BulkUserCreationPage } from '../../page-object/bulkUserCreationPage'
 
 // Migrated from ManageUsersTest#importCSVUsers of Jahia/selenium (FT-029, FT-030 of Jahia/selenium#1604).
 type CsvRow = Record<string, string>
@@ -33,11 +32,6 @@ const readCsv = (fixture: string) =>
             return columns.reduce((row, column, i) => ({ ...row, [column]: values[i] }), {} as CsvRow)
         })
     })
-
-/* The text of each alert of a kind, whole. A substring match would let "Successfully created user
- * csv1" pass on the alert of csv19 with csv1 missing. */
-const alertTexts = ($alerts: JQuery<HTMLElement>) =>
-    [...$alerts].map((alert) => alert.textContent.replace('×', '').replace(/\s+/g, ' ').trim())
 
 describe('Bulk create users - CSV import', () => {
     let users: CsvRow[] = []
@@ -249,7 +243,7 @@ describe('Bulk create users - CSV import', () => {
     })
 })
 
-// On a site, UsersFlowHandler.resolveRealm sets the site key, and the import writes into the store of that site.
+// On a site, the import writes into the store of that site.
 describe('Bulk create users - CSV import from a site', () => {
     const siteKey = jfaker.internet.domainWord({ safe: true })
     let siteUsers: { username: string }[] = []
@@ -286,8 +280,7 @@ describe('Bulk create users - CSV import from a site', () => {
 
         cy.login()
         // the screen of the site renders in the page itself, with no frame around it
-        SiteSettingsUsers.visit(siteKey).startBulkUserCreation()
-        const bulkUserCreationPage = new BulkUserCreationPage()
+        const bulkUserCreationPage = SiteSettingsUsers.visit(siteKey).startBulkUserCreation()
         cy.get('#csvFile').should('exist')
         bulkUserCreationPage.setCsvFile(SITE_USERS)
         bulkUserCreationPage.setSeparator(',')
