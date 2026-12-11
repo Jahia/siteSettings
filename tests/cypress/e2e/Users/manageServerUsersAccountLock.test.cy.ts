@@ -3,6 +3,7 @@
 // CSV import of the same legacy method is bulkCreateUsersImport.cy.ts (FT-029, FT-030).
 import { createUser, deleteUser, jfaker } from '@jahia/cypress'
 import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
+import { loginRequest } from '../../support/loginRequest'
 
 describe('Manage Users - account lock of a server user', () => {
     const username = jfaker.internet.username({ safe: true })
@@ -10,16 +11,7 @@ describe('Manage Users - account lock of a server user', () => {
     const lockedMessage =
         'Your user account is currently locked out. Please contact the system administrator to reset it.'
 
-    // a login answers 302 to the credentials it accepts, and 200 with the login form otherwise
-    const login = () =>
-        cy.request({
-            method: 'POST',
-            url: '/cms/login',
-            form: true,
-            body: { username, password },
-            followRedirect: false,
-            failOnStatusCode: false,
-        })
+    const login = () => loginRequest(username, password)
 
     const setLocked = (locked: boolean) => {
         cy.login()
@@ -45,6 +37,8 @@ describe('Manage Users - account lock of a server user', () => {
     })
 
     it('accepts the login of the user again once unlocked (FT-028)', () => {
+        setLocked(true)
+        login().its('status').should('eq', 200)
         setLocked(false)
         login().its('status').should('eq', 302)
     })

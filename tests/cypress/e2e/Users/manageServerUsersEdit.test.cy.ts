@@ -2,6 +2,7 @@
 // from ManageUsersTest of Jahia/selenium (FT-001, FT-002 and FT-003 of Jahia/selenium#1604).
 import { createUser, deleteUser, jfaker } from '@jahia/cypress'
 import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
+import { loginRequest } from '../../support/loginRequest'
 
 describe('Manage Users - edition of a server user', () => {
     const username = jfaker.internet.username({ safe: true })
@@ -15,18 +16,7 @@ describe('Manage Users - edition of a server user', () => {
         preferredLanguage: 'en',
     }
 
-    // a login answers 302 to the credentials it accepts and 200 with the login form to the others
-    const loginStatus = (pwd: string) =>
-        cy
-            .request({
-                method: 'POST',
-                url: '/cms/login',
-                form: true,
-                body: { username, password: pwd },
-                followRedirect: false,
-                failOnStatusCode: false,
-            })
-            .its('status')
+    const loginStatus = (pwd: string) => loginRequest(username, pwd).its('status')
 
     before(() => {
         createUser(username, password, [

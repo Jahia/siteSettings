@@ -1,4 +1,5 @@
 import { BasePage } from '@jahia/cypress'
+import { SiteSettingsUsers } from './siteSettingsUsers'
 
 /* The "Edit" view of a user of the Manage Users site settings screen. */
 export class UserEditPage extends BasePage {
@@ -66,28 +67,28 @@ export class UserEditPage extends BasePage {
         return this
     }
 
-    /* The material theme hides the native checkbox behind its own styling, hence the forced toggle. */
+    // forced: the material theme hides the native checkboxes
+    private setCheckbox(selector: string, checked: boolean) {
+        if (checked) {
+            cy.get(selector).check({ force: true })
+            cy.get(selector).should('be.checked')
+        } else {
+            cy.get(selector).uncheck({ force: true })
+            cy.get(selector).should('not.be.checked')
+        }
+        return this
+    }
+
     setAccountLocked(locked: boolean) {
-        if (locked) {
-            cy.get('#accountLocked').check({ force: true })
-        } else {
-            cy.get('#accountLocked').uncheck({ force: true })
-        }
-        return this
+        return this.setCheckbox('#accountLocked', locked)
     }
 
-    /* The checkbox reads "disable email notifications": checked means the user receives none. */
+    // the box reads "Disable e-mail notifications": checked means the user receives none
     setEmailNotificationsDisabled(disabled: boolean) {
-        if (disabled) {
-            cy.get('#emailNotificationsDisabled').check({ force: true })
-        } else {
-            cy.get('#emailNotificationsDisabled').uncheck({ force: true })
-        }
-        return this
+        return this.setCheckbox('#emailNotificationsDisabled', disabled)
     }
 
-    /* Each option of the group list is one row of columns joined by "|": the group name, the title
-     * of its site, truncated with "..", and its properties. Yields the trimmed columns of each row. */
+    // each option joins the group name, the site title truncated with "..", and its properties with "|"
     groupRows(): Cypress.Chainable<string[][]> {
         return cy
             .get('select[name="selectMember"] option')
@@ -100,10 +101,9 @@ export class UserEditPage extends BasePage {
             )
     }
 
-    /* Cancelling returns to the user list and saves nothing. */
     cancel() {
         cy.get('[name="_eventId_cancel"]').click()
-        return this
+        return new SiteSettingsUsers()
     }
 
     /* Submitting the update returns to the user list. */

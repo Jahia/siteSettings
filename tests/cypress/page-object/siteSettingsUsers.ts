@@ -1,4 +1,4 @@
-import { BasePage } from '@jahia/cypress'
+import { SiteSettingsPage } from './siteSettingsPage'
 import { UserCreationPage } from './userCreationPage'
 import { BulkUserCreationPage } from './bulkUserCreationPage'
 import { UserEditPage } from './userEditPage'
@@ -7,21 +7,20 @@ import { BulkUserDeletionPage } from './bulkUserDeletionPage'
 
 /* The properties a search can be restricted to, by the id of their checkbox. */
 export enum SearchProperty {
-    USERNAME = 'propsUsersname',
+    USERNAME = 'propsUsersname', // sic: the id the screen renders
     FIRSTNAME = 'propsFirstName',
     LASTNAME = 'propsLastName',
     EMAIL = 'propsEmail',
     ORGANIZATION = 'propsOrganization',
 }
 
-export class SiteSettingsUsers extends BasePage {
+export class SiteSettingsUsers extends SiteSettingsPage {
     static visitGlobal() {
         cy.visit('/jahia/administration/manageUsers')
         return new SiteSettingsUsers()
     }
 
-    /* The screen placed in the server administration, which manages the server-wide users, opened
-     * without the administration shell and its iframe. */
+    // the server-wide users screen, without the iframe of the administration shell
     static visitServer(): SiteSettingsUsers {
         cy.visit('/cms/adminframe/default/en/settings.manageUsers.html')
         return new SiteSettingsUsers()
@@ -32,8 +31,7 @@ export class SiteSettingsUsers extends BasePage {
         return new SiteSettingsUsers()
     }
 
-    /* Each action below loads another view, and returns once a control of that view shows, so the
-     * next query never reads the list it leaves. */
+    // returns once the next view shows, so no query reads the list it leaves
     startUserCreation() {
         cy.get('[onclick="doUserAction(\'addUser\')"]').click()
         cy.get('[name="_eventId_add"]').should('exist')
@@ -65,8 +63,7 @@ export class SiteSettingsUsers extends BasePage {
         return cy.get('body').contains('td', text).should('be.visible')
     }
 
-    /* Restrict the next search to the given properties. The material theme hides the native inputs
-     * behind its own styling, hence the forced checks. */
+    // forced: the material theme hides the native checkboxes
     searchIn(properties: SearchProperty[]) {
         cy.get('#searchInProperties').check({ force: true })
         properties.forEach((property) => {
@@ -75,9 +72,7 @@ export class SiteSettingsUsers extends BasePage {
         return this
     }
 
-    /* Search the users. Enter is not submitting the form, so click the search button. The search
-     * reloads the page with the same controls, so the body of the page that runs it is marked,
-     * and the next query waits until the result page replaces it. */
+    // the result page has the same controls, so wait for the marked body to be replaced
     search(term: string) {
         cy.get('#searchString').clear()
         if (term !== '') {
@@ -91,12 +86,6 @@ export class SiteSettingsUsers extends BasePage {
 
     verifyNoUsersFound() {
         cy.contains('td', 'No users found.').should('be.visible')
-        return this
-    }
-
-    /* The confirmation the list shows after an action, such as "Successfully removed <user>." */
-    verifySuccessMessage(message: string) {
-        cy.contains('.alert-success', message).should('be.visible')
         return this
     }
 

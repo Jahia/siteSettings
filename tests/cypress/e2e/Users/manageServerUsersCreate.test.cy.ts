@@ -1,22 +1,32 @@
 // The checks of the user creation form of the server administration, migrated from
-// ManageUsersTest of Jahia/selenium (FT-013, FT-015, FT-016 and FT-017 of Jahia/selenium#1604).
-// createUser.test.cy.ts covers the duplicate name and the password mismatch alone on a site, and
-// userAndGroupWithSpecialCharacter.test.cy.ts the characters of a user name (FT-014, FT-018).
+// ManageUsersTest of Jahia/selenium (FT-013 to FT-018 of Jahia/selenium#1604). The server realm
+// runs its own duplicate lookup, so the site cases of createUser.test.cy.ts do not cover it.
 //
-// Each rejected creation is followed by a search for the user name, so a form that shows the
-// message and creates the user anyway fails.
-import { jfaker } from '@jahia/cypress'
+// Each rejected creation that names a user is followed by a search for that name, so a form that
+// shows the message and creates the user anyway fails.
+import { createUser, deleteUser, jfaker } from '@jahia/cypress'
 import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
 
 describe('Manage Users - checks of the user creation form', () => {
     const password = 'password'
+    const existing = jfaker.internet.username({ safe: true })
+    // the names a rejected creation must not create, deleted in case the form creates them anyway
+    const rejected: string[] = []
 
     const verifyNotCreated = (username: string) => {
         SiteSettingsUsers.visitServer().search(username).verifyNoUsersFound()
     }
 
+    before(() => {
+        createUser(existing, password)
+    })
+
     beforeEach(() => {
         cy.login()
+    })
+
+    after(() => {
+        ;[existing, ...rejected].forEach((username) => deleteUser(username))
     })
 
     it('refuses a user with no user name (FT-013)', () => {
@@ -28,8 +38,33 @@ describe('Manage Users - checks of the user creation form', () => {
             .verifyErrorMessage('Please specify a user name.')
     })
 
+    it('refuses a user name that a server-wide user already holds (FT-014)', () => {
+        SiteSettingsUsers.visitServer()
+            .startUserCreation()
+            .setUsername(existing)
+            .setPassword(password)
+            .setPasswordConfirm(password)
+            .save()
+            .verifyErrorMessage(`Username '${existing}' already exists`)
+    })
+
+    it('refuses a user name with a character outside the allowed set (FT-018)', () => {
+        const base = jfaker.internet.username({ safe: true })
+        rejected.push(`${base}#!`)
+        SiteSettingsUsers.visitServer()
+            .startUserCreation()
+            .setUsername(`${base}#!`)
+            .setPassword(password)
+            .setPasswordConfirm(password)
+            .save()
+            .verifyErrorMessage("only characters (a..z, A..Z, 0..9, _, -, ., @, '{', '}') are valid for the user name.")
+        // searched on the valid part, which the created name would contain
+        verifyNotCreated(base)
+    })
+
     it('refuses a user with no password and no confirmation (FT-015)', () => {
         const username = jfaker.internet.username({ safe: true })
+        rejected.push(username)
         SiteSettingsUsers.visitServer()
             .startUserCreation()
             .setUsername(username)
@@ -40,6 +75,7 @@ describe('Manage Users - checks of the user creation form', () => {
 
     it('refuses a user with a password and no confirmation (FT-016)', () => {
         const username = jfaker.internet.username({ safe: true })
+        rejected.push(username)
         SiteSettingsUsers.visitServer()
             .startUserCreation()
             .setUsername(username)
@@ -51,6 +87,7 @@ describe('Manage Users - checks of the user creation form', () => {
 
     it('reports a password mismatch and an invalid email address from the same submit (FT-017)', () => {
         const username = jfaker.internet.username({ safe: true })
+        rejected.push(username)
         SiteSettingsUsers.visitServer()
             .startUserCreation()
             .setUsername(username)
