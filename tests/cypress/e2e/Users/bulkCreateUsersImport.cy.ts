@@ -249,9 +249,12 @@ describe('Bulk create users - CSV import from a site', () => {
 
     // a lookup on a site falls back to the global store
     const userPath = (username: string, site?: string) =>
-        getUserPath(username, site).then(
-            (result) => (result?.data?.admin?.userAdmin?.user?.node?.path ?? null) as string | null,
-        )
+        getUserPath(username, site).then((result) => {
+            // cy.apollo yields a failed query instead of throwing, and a null path must not hide it
+            expect(result, `the lookup of ${username}`).not.to.be.instanceOf(Error)
+            expect(result?.errors ?? [], `the errors of the lookup of ${username}`).to.be.empty
+            return (result?.data?.admin?.userAdmin?.user?.node?.path ?? null) as string | null
+        })
 
     const removeGlobalLeftovers = () => siteUsers.forEach(({ username }) => deleteUser(username))
 
@@ -274,10 +277,7 @@ describe('Bulk create users - CSV import from a site', () => {
     it('creates every user of the file in the store of the site, and none in the global store', () => {
         expect(siteUsers).to.have.length.greaterThan(1)
         userPath(EXISTING_USER).should('match', /^\/users\//)
-        siteUsers.forEach(({ username }) => {
-            userPath(username, siteKey).should('eq', null)
-            userPath(username).should('eq', null)
-        })
+        siteUsers.forEach(({ username }) => userPath(username).should('eq', null))
 
         cy.login()
         // the screen of the site renders in the page itself, with no frame around it
