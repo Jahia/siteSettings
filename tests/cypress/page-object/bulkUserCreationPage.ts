@@ -11,6 +11,10 @@ export class BulkUserCreationPage extends BasePage {
         cy.get('#csvSeparator').type(separator)
     }
 
+    clearSeparator() {
+        cy.get('#csvSeparator').clear()
+    }
+
     getSeparator() {
         return cy.get('#csvSeparator').invoke('val')
     }
