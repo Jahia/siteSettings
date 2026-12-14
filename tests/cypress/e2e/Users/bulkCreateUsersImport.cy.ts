@@ -245,7 +245,9 @@ describe('Bulk create users - CSV import', () => {
 
 // On a site, the import writes into the store of that site.
 describe('Bulk create users - CSV import from a site', () => {
-    const siteKey = jfaker.internet.domainWord({ safe: true })
+    const siteKey =
+        jfaker.internet.domainWord({ safe: true }) +
+        jfaker.string.alphanumeric({ length: 8, casing: 'lower', safe: true })
     let siteUsers: { username: string }[] = []
 
     // the path of the user, or null; a lookup on a site falls back to the global store
@@ -276,7 +278,10 @@ describe('Bulk create users - CSV import from a site', () => {
     it('creates every user of the file in the store of the site, and none in the global store', () => {
         expect(siteUsers).to.have.length.greaterThan(1)
         // the premise: no user of the file exists yet, in either store
-        siteUsers.forEach(({ username }) => userPath(username, siteKey).should('eq', null))
+        siteUsers.forEach(({ username }) => {
+            userPath(username, siteKey).should('eq', null)
+            userPath(username).should('eq', null)
+        })
 
         cy.login()
         // the screen of the site renders in the page itself, with no frame around it
