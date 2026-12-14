@@ -245,9 +245,7 @@ describe('Bulk create users - CSV import', () => {
 
 // On a site, the import writes into the store of that site.
 describe('Bulk create users - CSV import from a site', () => {
-    const siteKey =
-        jfaker.internet.domainWord({ safe: true }) +
-        jfaker.string.alphanumeric({ length: 8, casing: 'lower', safe: true })
+    const siteKey = jfaker.internet.domainWord({ safe: true })
     let siteUsers: { username: string }[] = []
 
     // the path of the user, or null; a lookup on a site falls back to the global store
