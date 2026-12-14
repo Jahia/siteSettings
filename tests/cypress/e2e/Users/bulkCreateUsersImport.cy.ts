@@ -2,7 +2,6 @@ import { createSite, deleteSite, deleteUser, getUserPath, jfaker } from '@jahia/
 import { alertTexts, frameBody, openBulkUserCreation, readUser } from '../../support/manageUsersFrame'
 import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
 
-// Migrated from ManageUsersTest#importCSVUsers of Jahia/selenium (FT-029, FT-030 of Jahia/selenium#1604).
 type CsvRow = Record<string, string>
 
 const VALID_USERS = 'csv/bulkCreateUsersValidUsers.csv'
@@ -33,6 +32,7 @@ const readCsv = (fixture: string) =>
         })
     })
 
+// Migrated from ManageUsersTest#importCSVUsers of Jahia/selenium (FT-029, FT-030 of Jahia/selenium#1604).
 describe('Bulk create users - CSV import', () => {
     let users: CsvRow[] = []
     let noPasswordUsers: CsvRow[] = []
@@ -243,18 +243,16 @@ describe('Bulk create users - CSV import', () => {
     })
 })
 
-// On a site, the import writes into the store of that site.
 describe('Bulk create users - CSV import from a site', () => {
     const siteKey = jfaker.internet.domainWord({ safe: true })
     let siteUsers: { username: string }[] = []
 
-    // the path of the user, or null; a lookup on a site falls back to the global store
+    // a lookup on a site falls back to the global store
     const userPath = (username: string, site?: string) =>
         getUserPath(username, site).then(
             (result) => (result?.data?.admin?.userAdmin?.user?.node?.path ?? null) as string | null,
         )
 
-    // a regression that files the users in the global store would leave them there, past the site
     const removeGlobalLeftovers = () => siteUsers.forEach(({ username }) => deleteUser(username))
 
     before(() => {
@@ -275,7 +273,7 @@ describe('Bulk create users - CSV import from a site', () => {
 
     it('creates every user of the file in the store of the site, and none in the global store', () => {
         expect(siteUsers).to.have.length.greaterThan(1)
-        // the premise: no user of the file exists yet, in either store
+        userPath(EXISTING_USER).should('match', /^\/users\//)
         siteUsers.forEach(({ username }) => {
             userPath(username, siteKey).should('eq', null)
             userPath(username).should('eq', null)
