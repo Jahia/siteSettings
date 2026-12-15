@@ -27,6 +27,8 @@ services:
                     memory: 4gb
         depends_on:
             - mariadb
+            # ci.startup.sh starts named services only, so the mailbox starts as a dependency
+            - smtp-server
         networks:
             - stack
         ports:
@@ -54,6 +56,8 @@ services:
             NEXUS_PASSWORD: ${NEXUS_PASSWORD}
             TZ: ${TIMEZONE}
             JPDA: 'true'
+            # read by script-setup-smtp.groovy of @jahia/cypress, which env.run.sh sends to this node
+            SMTP_SERVER_URL: smtp://smtp-server:1025
 
     jahia-browsing-a:
         image: '${JAHIA_IMAGE}'
@@ -151,6 +155,17 @@ services:
         SUPER_USER_PASSWORD: ${SUPER_USER_PASSWORD}
         JAHIA_CLUSTER_ENABLED: '${JAHIA_CLUSTER_ENABLED}'
         TZ: ${TIMEZONE}
+        MAILPIT_URL: http://smtp-server:8025
+      networks:
+        - stack
+
+    # the mailbox of the mails that Jahia sends: SMTP on 1025, the API that the specs read on 8025
+    smtp-server:
+      image: axllent/mailpit:v1.27
+      container_name: smtp-server
+      ports:
+        - '1025:1025'
+        - '8025:8025'
       networks:
         - stack
 networks:
