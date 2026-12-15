@@ -16,8 +16,7 @@ const SEPARATOR_ERROR = 'The CSV separator cannot be a double quote (") or a bac
 // parameter is lost on the redirect that follows each post of the flow.
 const openSiteBulkUserCreation = (): BulkUserCreationPage => {
     cy.login(SITE_ADMIN, SITE_ADMIN_PASSWORD)
-    cy.visit(`/cms/editframe/default/en/sites/${SITE}.manageUsers.html`)
-    const bulkUserCreationPage = new SiteSettingsUsers().startBulkUserCreation()
+    const bulkUserCreationPage = SiteSettingsUsers.visit(SITE).startBulkUserCreation()
     cy.get('#csvFile').should('exist')
     return bulkUserCreationPage
 }
