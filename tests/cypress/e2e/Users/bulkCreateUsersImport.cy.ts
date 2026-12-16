@@ -256,6 +256,7 @@ describe('Bulk create users - CSV import from a site', () => {
             return (result?.data?.admin?.userAdmin?.user?.node?.path ?? null) as string | null
         })
 
+    // deletes the CSV users from the global store, if any were created there (see #327)
     const removeGlobalLeftovers = () => siteUsers.forEach(({ username }) => deleteUser(username))
 
     before(() => {
