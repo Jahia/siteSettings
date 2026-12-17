@@ -1,7 +1,7 @@
-import { deleteUser } from '@jahia/cypress'
+import { createSite, deleteSite, deleteUser, getUserPath, jfaker } from '@jahia/cypress'
 import { alertTexts, frameBody, openBulkUserCreation, readUser } from '../../support/manageUsersFrame'
+import { SiteSettingsUsers } from '../../page-object/siteSettingsUsers'
 
-// Migrated from ManageUsersTest#importCSVUsers of Jahia/selenium (FT-029, FT-030 of Jahia/selenium#1604).
 type CsvRow = Record<string, string>
 
 const VALID_USERS = 'csv/bulkCreateUsersValidUsers.csv'
@@ -9,6 +9,7 @@ const NO_PASSWORD = 'csv/bulkCreateUsersNoPassword.csv'
 const NO_USERNAME = 'csv/bulkCreateUsersNoUsername.csv'
 const MIXED = 'csv/bulkCreateUsersMixed.csv'
 const INVALID_NAME = 'csv/bulkCreateUsersInvalidName.csv'
+const SITE_USERS = 'csv/bulkCreateUsersSiteUsers.csv'
 const INVALID_USER = 'csvname!bad'
 // a user every Jahia already holds, so its row of MIXED is declined
 const EXISTING_USER = 'root'
@@ -31,6 +32,7 @@ const readCsv = (fixture: string) =>
         })
     })
 
+// Migrated from ManageUsersTest#importCSVUsers of Jahia/selenium (FT-029, FT-030 of Jahia/selenium#1604).
 describe('Bulk create users - CSV import', () => {
     let users: CsvRow[] = []
     let noPasswordUsers: CsvRow[] = []
@@ -237,6 +239,66 @@ describe('Bulk create users - CSV import', () => {
             })
             // and no user appeared under any name
             listUserUuids().then((uuids) => expect(uuids).to.have.members(uuidsBefore))
+        })
+    })
+})
+
+describe('Bulk create users - CSV import from a site', () => {
+    const siteKey = jfaker.internet.domainWord({ safe: true })
+    let siteUsers: { username: string }[] = []
+
+    // a lookup on a site falls back to the global store
+    const userPath = (username: string, site?: string) =>
+        getUserPath(username, site).then((result) => {
+            // cy.apollo yields a failed query instead of throwing, and a null path must not hide it
+            expect(result, `the lookup of ${username}`).not.to.be.instanceOf(Error)
+            expect(result?.errors ?? [], `the errors of the lookup of ${username}`).to.be.empty
+            return (result?.data?.admin?.userAdmin?.user?.node?.path ?? null) as string | null
+        })
+
+    // deletes the CSV users from the global store, if any were created there (see #327)
+    const removeGlobalLeftovers = () => siteUsers.forEach(({ username }) => deleteUser(username))
+
+    before(() => {
+        readCsv(SITE_USERS).then((rows) => {
+            siteUsers = rows.map((row) => ({ username: row['j:nodename'] }))
+        })
+        cy.login()
+        cy.then(removeGlobalLeftovers)
+        createSite(siteKey, { languages: 'en', templateSet: 'templates-system', serverName: 'localhost', locale: 'en' })
+    })
+
+    after(() => {
+        cy.login()
+        // the users of the site live under /sites/<siteKey>, so deleting the site removes them
+        deleteSite(siteKey)
+        removeGlobalLeftovers()
+    })
+
+    it('creates every user of the file in the store of the site, and none in the global store', () => {
+        expect(siteUsers).to.have.length.greaterThan(1)
+        userPath(EXISTING_USER).should('match', /^\/users\//)
+        siteUsers.forEach(({ username }) => userPath(username).should('eq', null))
+
+        cy.login()
+        // the screen of the site renders in the page itself, with no frame around it
+        const bulkUserCreationPage = SiteSettingsUsers.visit(siteKey).startBulkUserCreation()
+        cy.get('#csvFile').should('exist')
+        bulkUserCreationPage.setCsvFile(SITE_USERS)
+        bulkUserCreationPage.setSeparator(',')
+        bulkUserCreationPage.save()
+
+        cy.get('.alert-success').should(($alerts) => {
+            const texts = alertTexts($alerts)
+            siteUsers.forEach(({ username }) => expect(texts).to.include(`Successfully created user ${username}`))
+        })
+
+        siteUsers.forEach(({ username }) => {
+            userPath(username, siteKey).should(
+                'match',
+                new RegExp(`^/sites/${siteKey}/users/.*/${Cypress._.escapeRegExp(username)}$`),
+            )
+            userPath(username).should('eq', null)
         })
     })
 })
