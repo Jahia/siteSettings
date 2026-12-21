@@ -50,9 +50,6 @@
         </div>
     </div>
 </div>
-<div class="clearfix">
-    <p class="text-center text-muted"><fmt:message key="jahia.copyright" />&nbsp;-&nbsp;<fmt:message key="jahia.company" /></p>
-</div>
 <template:addResources type="javascript" resources="jquery.min.js"/>
 <template:addResources type="javascript" resources="settings/bootstrap3.min.js"/>
 <template:addResources type="javascript" resources="settings/material.js"/>
